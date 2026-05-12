@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nestor — Daily Pickup Analyser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* =========================================================================
+   NESTOR BRAND TOKENS
+   Adjust the values in this :root block to match Nestor's exact brand hex
+   codes / fonts. Everything downstream references these variables.
+   ========================================================================= */
+:root{
+  /* Surfaces */
+  --nestor-bg:           #F7F2EB;   /* warm cream page background      */
+  --nestor-surface:      #FFFFFF;   /* card / table surface            */
+  --nestor-surface-alt:  #FBF7F1;   /* hover / secondary surface       */
+  --nestor-line:         #E7DECE;   /* hairlines / borders             */
+  --nestor-line-soft:    #F0E8DA;
+
+  /* Text */
+  --nestor-ink:          #1E1B17;   /* primary text – deep espresso    */
+  --nestor-ink-soft:     #4F4A43;   /* secondary text                  */
+  --nestor-muted:        #8C8478;   /* tertiary / meta text            */
+
+  /* Brand accent (warm terracotta) */
+  --nestor-accent:       #C66B2E;
+  --nestor-accent-soft:  #F4E1CF;
+  --nestor-accent-ink:   #6E3613;
+
+  /* Semantic */
+  --nestor-green:        #2F6E4E;
+  --nestor-green-soft:   #DCEADF;
+  --nestor-red:          #A8362A;
+  --nestor-red-soft:     #F4D9D2;
+  --nestor-amber:        #B6841A;
+  --nestor-amber-soft:   #F6E6BF;
+  --nestor-info:         #2E5B8C;
+  --nestor-info-soft:    #DBE7F4;
+  --nestor-violet:       #5F4DA8;
+  --nestor-violet-soft:  #E3DFF6;
+
+  /* Typography */
+  --font-display: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+  --font-sans:    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono:    'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Radii */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--nestor-bg);color:var(--nestor-ink);font-family:var(--font-sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{padding:32px 24px 64px}
+
+.page{max-width:1280px;margin:0 auto}
+.brand-bar{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--nestor-line);padding-bottom:18px;margin-bottom:24px}
+.brand-mark{font-family:var(--font-display);font-weight:600;font-size:28px;letter-spacing:0.5px;color:var(--nestor-ink)}
+.brand-mark .accent{color:var(--nestor-accent)}
+.brand-sub{font-size:13px;color:var(--nestor-muted);letter-spacing:0.6px;text-transform:uppercase}
+
+.wrap{padding:0}
+
+button{font-family:var(--font-sans);font-size:14px;font-weight:500;background:var(--nestor-ink);color:#fff;border:none;border-radius:var(--r-md);padding:10px 16px;cursor:pointer;transition:background 0.15s,transform 0.05s}
+button:hover{background:var(--nestor-accent)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:0.6;cursor:not-allowed}
+button.secondary{background:transparent;color:var(--nestor-ink);border:1px solid var(--nestor-line)}
+button.secondary:hover{background:var(--nestor-surface-alt);color:var(--nestor-accent);border-color:var(--nestor-accent)}
+
+.upload-zone{background:var(--nestor-surface);border:1.5px dashed var(--nestor-accent);border-radius:var(--r-lg);padding:48px 24px;text-align:center;cursor:pointer;transition:background 0.15s,border-color 0.15s}
+.upload-zone:hover{background:var(--nestor-surface-alt)}
+.upload-zone.drag{background:var(--nestor-accent-soft);border-color:var(--nestor-accent)}
+.upload-label{font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--nestor-ink);margin-bottom:6px}
+.upload-sub{font-size:14px;color:var(--nestor-muted)}
+
+.legend-box{background:var(--nestor-surface);border:1px solid var(--nestor-line);border-left:4px solid var(--nestor-accent);border-radius:var(--r-md);padding:14px 18px;margin-bottom:18px;font-size:13px;color:var(--nestor-ink-soft);line-height:1.85}
+.legend-box strong{font-weight:600;color:var(--nestor-ink)}
+.legend-box .warn{color:var(--nestor-accent-ink)}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}
+.stat{background:var(--nestor-surface);border:1px solid var(--nestor-line);border-radius:var(--r-md);padding:14px 16px}
+.stat-label{font-size:12px;color:var(--nestor-muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px}
+.stat-val{font-family:var(--font-display);font-size:26px;font-weight:600;color:var(--nestor-ink);line-height:1.1}
+.stat-val.red{color:var(--nestor-red)}
+
+.section-title{font-family:var(--font-display);font-size:18px;font-weight:600;color:var(--nestor-ink);margin:22px 0 10px;letter-spacing:0.2px}
+
+.flag-card{background:var(--nestor-surface);border:1px solid var(--nestor-line);border-radius:var(--r-md);padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 0 rgba(30,27,23,0.02)}
+.flag-card.danger {border-left:4px solid var(--nestor-red)}
+.flag-card.warning{border-left:4px solid var(--nestor-amber)}
+.flag-card.info   {border-left:4px solid var(--nestor-info)}
+.flag-card.purple {border-left:4px solid var(--nestor-violet)}
+.flag-card.orange {border-left:4px solid var(--nestor-accent)}
+.flag-header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.flag-badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;letter-spacing:0.3px;text-transform:uppercase}
+.flag-badge.danger {background:var(--nestor-red-soft);    color:var(--nestor-red)}
+.flag-badge.warning{background:var(--nestor-amber-soft);  color:var(--nestor-amber)}
+.flag-badge.info   {background:var(--nestor-info-soft);   color:var(--nestor-info)}
+.flag-badge.purple {background:var(--nestor-violet-soft); color:var(--nestor-violet)}
+.flag-badge.orange {background:var(--nestor-accent-soft); color:var(--nestor-accent-ink)}
+.flag-title {font-size:15px;font-weight:600;color:var(--nestor-ink)}
+.flag-detail{font-size:14px;color:var(--nestor-ink-soft);line-height:1.55}
+.flag-meta  {font-size:12px;color:var(--nestor-muted);margin-top:6px;font-family:var(--font-mono)}
+
+.ai-box{background:var(--nestor-surface);border:1px solid var(--nestor-line);border-left:4px solid var(--nestor-accent);border-radius:var(--r-md);padding:18px 20px;margin-top:18px}
+.ai-label{font-size:11px;font-weight:600;color:var(--nestor-accent-ink);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.8px}
+.ai-text{font-size:14.5px;color:var(--nestor-ink);line-height:1.75;white-space:pre-wrap;font-family:var(--font-sans)}
+
+.prop-filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.prop-btn{font-family:var(--font-sans);font-size:13px;padding:6px 14px;border:1px solid var(--nestor-line);border-radius:999px;cursor:pointer;background:var(--nestor-surface);color:var(--nestor-ink-soft);transition:all 0.15s;font-weight:500}
+.prop-btn:hover{border-color:var(--nestor-accent);color:var(--nestor-accent-ink)}
+.prop-btn.active{background:var(--nestor-ink);color:#fff;border-color:var(--nestor-ink);font-weight:600}
+
+.tbl-wrap{overflow-x:auto;margin-top:10px;background:var(--nestor-surface);border:1px solid var(--nestor-line);border-radius:var(--r-md)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;padding:12px 12px;border-bottom:1px solid var(--nestor-line);font-weight:600;color:var(--nestor-muted);white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:0.6px;background:var(--nestor-surface-alt)}
+td{padding:11px 12px;border-bottom:1px solid var(--nestor-line-soft);color:var(--nestor-ink);white-space:nowrap;font-size:14px}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--nestor-surface-alt)}
+.mismatch-row     td{background:rgba(246,230,191,0.45)}
+.mismatch-row:hover td{background:rgba(246,230,191,0.75)}
+.below-budget-row td{background:rgba(244,225,207,0.45)}
+.below-budget-row:hover td{background:rgba(244,225,207,0.75)}
+
+.budget-pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;font-weight:600;letter-spacing:0.2px}
+.budget-pill.above{background:var(--nestor-green-soft);color:var(--nestor-green)}
+.budget-pill.below{background:var(--nestor-red-soft);  color:var(--nestor-red)}
+.budget-pill.match{background:var(--nestor-info-soft); color:var(--nestor-info)}
+
+.results-header{display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px}
+.file-name-label{font-family:var(--font-display);font-size:18px;font-weight:600;color:var(--nestor-ink)}
+
+.hidden{display:none}
+#analyze-btn{margin-top:16px;width:100%;padding:14px;font-size:15px;font-weight:600;border-radius:var(--r-md);letter-spacing:0.3px}
+
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.35);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;margin-right:8px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+@media (max-width:900px){
+  body{padding:20px 14px 48px}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .brand-mark{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="brand-bar">
+    <div class="brand-mark">Nestor <span class="accent">·</span> Daily Pickup Analyser</div>
+    <div class="brand-sub">Revenue Management</div>
+  </div>
+
+  <h2 class="sr-only">Apaleo daily pickup analyser for Nestor revenue management — v10</h2>
+
+  <div id="upload-area">
+    <div class="legend-box">
+      <strong>Rate plan LOS brackets</strong><br>
+      2N: 2N &nbsp;·&nbsp; 3N: 3–4N &nbsp;·&nbsp; 5N: 5–6N &nbsp;·&nbsp; 7N: 7–13N &nbsp;·&nbsp; 14N: 14–27N &nbsp;·&nbsp; Midterm: 28N+ &nbsp;·&nbsp; NRF: 3–13N &nbsp;·&nbsp; Flexible: 1N only<br>
+      <span class="warn">Airbnb &amp; Plum Guide always on 3N plan — any LOS valid · LOS from actual dates · Complimentary stays detected from Market segment column · Pickup ADR compared against monthly budget ADR per property (2026 budget) · Property naming: 6KP→KP, HARROW→DOH (other names match Apaleo &amp; PowerBI/Budget)</span>
+    </div>
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="upload-label">Drop your Apaleo Excel export here</div>
+      <div class="upload-sub">or click to browse — .xlsx files only</div>
+    </div>
+    <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none">
+  </div>
+
+  <div id="results" class="hidden">
+    <div class="results-header">
+      <div class="file-name-label" id="file-name-label"></div>
+      <button class="secondary" onclick="resetTool()">Load new file</button>
+    </div>
+    <div class="prop-filter" id="prop-filter"></div>
+    <div class="stat-grid" id="stat-grid"></div>
+    <div id="flags-section"></div>
+    <div class="section-title">All bookings in file</div>
+    <div class="tbl-wrap">
+      <table><thead><tr>
+        <th>Property</th><th>Guest</th><th>Channel</th><th>Rate plan</th>
+        <th>ADR</th><th>Budget ADR</th><th>vs Budget</th>
+        <th>Arrival</th><th>Departure</th>
+        <th>Unit type</th>
+        <th>Gross</th>
+        <th>LOS</th><th>Col LOS</th><th>Status</th><th>Segment</th>
+      </tr></thead><tbody id="bookings-body"></tbody></table>
+    </div>
+    <button id="analyze-btn" onclick="runAI()">Analyse with AI — get revenue manager summary ↗</button>
+    <div class="ai-box hidden" id="ai-box">
+      <div class="ai-label">AI summary</div>
+      <div class="ai-text" id="ai-text"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+let allRows=[];
+let currentProp='ALL';
+
+// =========================================================================
+// CANONICAL PROPERTY NAMES
+// Canonical name is what we display + the key used to look up ADR budgets.
+// Apaleo and the Budgets/PowerBI workbook share names, with two renames:
+//   6KP   → KP
+//   HARROW → DOH
+// PROP_CODE_MAP normalises whatever appears in the Apaleo "Property code"
+// column to the canonical name. Add new aliases as needed.
+// =========================================================================
+const PROP_CODE_MAP={
+  // Renames requested by RM team
+  '6KP':'KP',
+  'HARROW':'DOH',
+
+  // Common typos / abbreviations seen in Apaleo exports → canonical
+  'BRONDBRY':'BRONDESBURY',
+  'CARLYLE':'CARLYSLE',
+
+  // Legacy "analyser" short codes → canonical (kept for backward compat)
+  'CAR':'CARLYSLE',
+  'WAR':'WARWICK',
+  'CF':'COURTFIELD',
+  'DBP':'BRONDESBURY',
+  'DTH':'HAYDON',
+  'REG':'REGENCY',
+  'MAD':'MADDOX',
+  'EGE':'EGERTON',
+  'CLA':'CLARIDGE',
+  'BAK':'BAKERY',
+  'HER':'HERMES',
+  'HAR':'DOH',
+  'ECC':'ECCLESTON',
+  'KY':'KINGSYARD',
+  'KGY':'KINGSYARD'
+};
+function normProp(code){
+  const c=(code||'').trim().toUpperCase();
+  return PROP_CODE_MAP[c]||c;
+}
+
+// =========================================================================
+// 2026 ADR BUDGET PER PROPERTY (monthly)
+// Extracted from BUDGETS 2026 PowerBI Data_All Properties.xlsx — sheet
+// "Budgets", ADR section. Keys = canonical property name (post-rename:
+// 6KP→KP, HARROW→DOH). Months keyed 1..12.
+// =========================================================================
+const ADR_BUDGET_2026={
+  'KP':         {1:102, 2:105, 3:121, 4:138, 5:157, 6:166, 7:171, 8:144, 9:147, 10:143, 11:151, 12:162},
+  'CARLYSLE':   {1:322, 2:300, 3:354, 4:442, 5:503, 6:635, 7:703, 8:607, 9:500, 10:420, 11:423, 12:534},
+  'WARWICK':    {1:92,  2:98,  3:116, 4:124, 5:144, 6:160, 7:155, 8:138, 9:146, 10:141, 11:130, 12:148},
+  'COURTFIELD': {1:135, 2:133, 3:143, 4:168, 5:185, 6:213, 7:226, 8:177, 9:196, 10:176, 11:160, 12:191},
+  'BRONDESBURY':{1:97,  2:95,  3:110, 4:101, 5:104, 6:117, 7:122, 8:104, 9:126, 10:118, 11:115, 12:124},
+  'HAYDON':     {1:102, 2:102, 3:112, 4:124, 5:129, 6:150, 7:167, 8:130, 9:148, 10:135, 11:131, 12:142},
+  'REGENCY':    {1:197, 2:188, 3:220, 4:290, 5:305, 6:360, 7:385, 8:315, 9:295, 10:294, 11:266, 12:305},
+  'MADDOX':     {1:290, 2:275, 3:288, 4:418, 5:430, 6:481, 7:490, 8:475, 9:385, 10:427, 11:450, 12:505},
+  'EGERTON':    {1:310, 2:305, 3:340, 4:355, 5:360, 6:482, 7:523, 8:432, 9:365, 10:350, 11:360, 12:420},
+  'BAKERY':     {1:100, 2:100, 3:110, 4:120, 5:129, 6:142, 7:152, 8:127, 9:120, 10:116, 11:112, 12:128},
+  'HERMES':     {1:89,  2:87,  3:95,  4:102, 5:112, 6:133, 7:142, 8:128, 9:121, 10:116, 11:107, 12:123},
+  'DOH':        {1:88,  2:87,  3:97,  4:106, 5:112, 6:129, 7:138, 8:119, 9:127, 10:127, 11:114, 12:122}
+  // CLARIDGE / ECCLESTON / KINGSYARD / SINGLE UNIT / GROSVENOR — no 2026 ADR budget.
+};
+
+function getBudgetADR(prop, arrivalDate){
+  if(!arrivalDate)return null;
+  const cfg=ADR_BUDGET_2026[prop];
+  if(!cfg)return null;
+  const m=arrivalDate.getUTCMonth()+1;
+  const v=cfg[m];
+  return (typeof v==='number')?v:null;
+}
+
+function toDateObj(val){
+  if(!val&&val!==0)return null;
+  if(val instanceof Date)return isNaN(val)?null:val;
+  if(typeof val==='number'){
+    const d=new Date(Math.round((val-25569)*86400*1000));
+    return isNaN(d)?null:d;
+  }
+  if(typeof val==='string'&&val.trim()){
+    const s=val.trim();
+    const iso=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(iso)return new Date(Date.UTC(+iso[1],+iso[2]-1,+iso[3]));
+    const d=new Date(s);
+    return isNaN(d)?null:d;
+  }
+  return null;
+}
+
+const MONTHS_SHORT=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function fmtDate(d){
+  if(!d)return '—';
+  return d.getUTCDate()+' '+MONTHS_SHORT[d.getUTCMonth()]+' '+d.getUTCFullYear();
+}
+
+function getDateVal(row,...keys){
+  for(const k of keys){
+    if(row[k]!==undefined&&row[k]!==null&&row[k]!==''){
+      const d=toDateObj(row[k]);
+      if(d)return d;
+    }
+  }
+  return null;
+}
+function calcLOS(row){
+  const arr=getDateVal(row,'Arrival','Check in date');
+  const dep=getDateVal(row,'Departure','Check out date');
+  if(arr&&dep){
+    const n=Math.round((dep.getTime()-arr.getTime())/(1000*60*60*24));
+    if(n>0)return n;
+  }
+  return parseInt(row['Number of days'])||0;
+}
+function getArrivalDate(row){return getDateVal(row,'Arrival','Check in date');}
+function getDepartureDate(row){return getDateVal(row,'Departure','Check out date');}
+function getArrivalStr(row){return fmtDate(getArrivalDate(row));}
+function getDepartureStr(row){return fmtDate(getDepartureDate(row));}
+function getUnitType(row){return row['Unit group']||row['Assigned unit group']||row['unit group']||'';}
+
+const AIRBNB_PG=['airbnb','plum guide','plumguide','homeaway','vrbo'];
+function isAirbnbOrPG(row){
+  return AIRBNB_PG.some(c=>((row['Source']||'')+(row['Channel']||'')).toLowerCase().includes(c));
+}
+
+const RULES=[
+  {pattern:/\b2\s*n(ight)?/i,                  label:'2N',      min:2,  max:2   },
+  {pattern:/\b3\s*n(ight)?/i,                  label:'3N',      min:3,  max:4   },
+  {pattern:/\b5\s*n(ight)?/i,                  label:'5N',      min:5,  max:6   },
+  {pattern:/\b7\s*n(ight)?/i,                  label:'7N',      min:7,  max:13  },
+  {pattern:/\b14\s*n(ight)?/i,                 label:'14N',     min:14, max:27  },
+  {pattern:/mid.?term|midterm|\bmt\b|\bxs\b/i, label:'Midterm', min:28, max:9999},
+  {pattern:/non.?ref|nrf/i,                    label:'NRF',     min:3,  max:13  },
+  {pattern:/flexible/i,                        label:'Flexible',min:1,  max:1   },
+];
+function getRule(rp){
+  if(!rp)return null;
+  for(const r of RULES)if(r.pattern.test(rp))return r;
+  return null;
+}
+
+function isExtension(c){return /\bextension\b|\bextended\b|\bextend\b/i.test(c);}
+
+// Comp stays = ONLY when explicitly stated in the Market segment column.
+function isComp(row){
+  const seg=(row&&row['Market segment'])||'';
+  return /compliment|complimentary|\bcomp\b/i.test(seg);
+}
+
+function isMismatch(row){
+  const rp=row['Rate plan']||'';
+  const los=calcLOS(row);
+  if(isExtension(row['Comment']||'')||isComp(row))return false;
+  const rule=getRule(rp);
+  if(!rule)return false;
+  if(rule.label==='3N'&&isAirbnbOrPG(row))return false;
+  return los<rule.min||los>rule.max;
+}
+
+// Pickup ADR > 5% under monthly budget ADR → flag. Comps exempt.
+function isBelowBudget(row){
+  if(isComp(row))return false;
+  const prop=normProp(row['Property code']||'');
+  const arr=getArrivalDate(row);
+  const budget=getBudgetADR(prop, arr);
+  if(budget==null)return false;
+  const los=calcLOS(row);
+  const gross=parseFloat(row['Gross amount'])||0;
+  if(los<=0||gross<=0)return false;
+  const adr=gross/los;
+  return adr<(budget*0.95);
+}
+
+function gbp(v){
+  if(v===''||v===null||v===undefined)return '—';
+  return '£'+Number(v).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function gbp0(v){
+  if(v===''||v===null||v===undefined)return '—';
+  return '£'+Number(v).toLocaleString('en-GB',{minimumFractionDigits:0,maximumFractionDigits:0});
+}
+function g(row,key){const v=row[key];return(v===null||v===undefined)?'':String(v);}
+
+function parseFile(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
+    allRows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+    document.getElementById('upload-area').classList.add('hidden');
+    document.getElementById('results').classList.remove('hidden');
+    document.getElementById('file-name-label').textContent=file.name;
+    const props=['ALL',...new Set(allRows.map(r=>normProp(g(r,'Property code'))).filter(Boolean))].sort();
+    document.getElementById('prop-filter').innerHTML=props.map(p=>
+      `<button class="prop-btn ${p==='ALL'?'active':''}" onclick="setProp('${p}')">${p}</button>`
+    ).join('');
+    renderAll();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function setProp(p){
+  currentProp=p;
+  document.querySelectorAll('.prop-btn').forEach(b=>b.classList.toggle('active',b.textContent===p));
+  renderAll();
+}
+
+function getFiltered(){
+  return currentProp==='ALL'?allRows:allRows.filter(r=>normProp(g(r,'Property code'))===currentProp);
+}
+
+function renderAll(){
+  const rows=getFiltered();
+  const totalGross=rows.reduce((s,r)=>s+(parseFloat(r['Gross amount'])||0),0);
+  const totalNights=rows.reduce((s,r)=>s+calcLOS(r),0);
+  const adr=totalNights>0?totalGross/totalNights:0;
+  const mCount=rows.filter(r=>isMismatch(r)).length;
+  const budgetCount=rows.filter(r=>isBelowBudget(r)).length;
+
+  document.getElementById('stat-grid').innerHTML=`
+    <div class="stat"><div class="stat-label">Bookings in file</div><div class="stat-val">${rows.length}</div></div>
+    <div class="stat"><div class="stat-label">Total revenue</div><div class="stat-val">${gbp(totalGross)}</div></div>
+    <div class="stat"><div class="stat-label">Blended ADR</div><div class="stat-val">${gbp(adr)}</div></div>
+    <div class="stat"><div class="stat-label">Flags (plan / vs budget)</div><div class="stat-val ${(mCount+budgetCount)>0?'red':''}">${mCount} / ${budgetCount}</div></div>`;
+
+  const flags=[];
+  rows.forEach(r=>{
+    const los=calcLOS(r);
+    const rp=g(r,'Rate plan');
+    const comment=g(r,'Comment');
+    const guest=(g(r,'First name')+' '+g(r,'Last name')).trim();
+    const prop=normProp(g(r,'Property code'));
+    const unit=getUnitType(r);
+    const gross=parseFloat(r['Gross amount'])||0;
+    const adrR=los>0?gross/los:0;
+    const id=g(r,'ID')||g(r,'Booking ID');
+    const src=g(r,'Source')||g(r,'Channel');
+    const rule=getRule(rp);
+    const arrival=getArrivalStr(r);
+    const departure=getDepartureStr(r);
+    const arrivalDate=getArrivalDate(r);
+    const budgetADR=getBudgetADR(prop, arrivalDate);
+
+    if(isMismatch(r))flags.push({
+      type:'danger',label:'Rate plan mismatch',
+      title:`${guest} — ${prop} · ${unit||'—'}`,
+      detail:`On "${rp}" (valid ${rule?.min}–${rule?.max===9999?'∞':rule?.max}N) but actual LOS is ${los}N (from dates). ADR: ${gbp(adrR)}/night. Fix rate plan in Apaleo.`,
+      meta:`${id} · ${src} · ${arrival} → ${departure}`
+    });
+
+    if(isBelowBudget(r)){
+      const variance=adrR-budgetADR;
+      const variancePct=Math.round((variance/budgetADR)*100);
+      flags.push({
+        type:'orange',label:'Pickup ADR below budget',
+        title:`${guest} — ${prop} · ${unit||'—'}`,
+        detail:`Pickup ADR ${gbp(adrR)} vs ${arrivalDate?MONTHS_SHORT[arrivalDate.getUTCMonth()]:'—'} ${arrivalDate?arrivalDate.getUTCFullYear():''} budget ${gbp0(budgetADR)} (${variancePct>=0?'+':''}${variancePct}%). LOS: ${los}N · Plan: "${rp}" · Gross: ${gbp(gross)}.`,
+        meta:`${id} · ${src} · ${arrival} → ${departure}`
+      });
+    }
+
+    if(isExtension(comment))flags.push({
+      type:'info',label:'Extension',
+      title:`${guest} — ${prop} · ${unit||'—'}`,
+      detail:`Booking is an extension. LOS: ${los}N · Plan: "${rp}" · Gross: ${gbp(gross)}. Verify rate is correct for extended period.`,
+      meta:`${id} · ${src} · ${arrival} → ${departure}`
+    });
+
+    if(isComp(r))flags.push({
+      type:'purple',label:'Complimentary stay',
+      title:`${guest} — ${prop} · ${unit||'—'}`,
+      detail:`Market segment marks this as complimentary. LOS: ${los}N · Plan: "${rp}" · Gross: ${gbp(gross)}. Confirm intentional and correctly recorded.`,
+      meta:`${id} · ${src} · ${arrival} → ${departure}`
+    });
+  });
+
+  const chCounts={};
+  rows.forEach(r=>{const ch=g(r,'Source')||g(r,'Channel')||'Unknown';chCounts[ch]=(chCounts[ch]||0)+1;});
+  if(rows.length>=5)Object.entries(chCounts).forEach(([ch,cnt])=>{
+    if(cnt/rows.length>0.5)flags.push({
+      type:'warning',label:'Channel concentration',
+      title:`${ch} — ${Math.round(cnt/rows.length*100)}% of bookings`,
+      detail:`${cnt} of ${rows.length} bookings from ${ch}. Strategy target is under 50% from any single channel.`,
+      meta:`Filter: ${currentProp}`
+    });
+  });
+
+  const fe=document.getElementById('flags-section');
+  fe.innerHTML=`<div class="section-title">Flags (${flags.length})</div>`+
+    (flags.length?flags.map(f=>`<div class="flag-card ${f.type}">
+      <div class="flag-header"><span class="flag-badge ${f.type}">${f.label}</span><span class="flag-title">${f.title}</span></div>
+      <div class="flag-detail">${f.detail}</div>
+      <div class="flag-meta">${f.meta}</div>
+    </div>`).join(''):'<div style="font-size:14px;color:var(--nestor-muted);padding:10px 0;">No issues detected.</div>');
+
+  document.getElementById('bookings-body').innerHTML=rows.map(r=>{
+    const los=calcLOS(r);
+    const colLos=parseInt(r['Number of days'])||0;
+    const gross=parseFloat(r['Gross amount'])||0;
+    const adrR=los>0?gross/los:0;
+    const prop=normProp(g(r,'Property code'));
+    const unit=getUnitType(r);
+    const arrivalDate=getArrivalDate(r);
+    const budgetADR=getBudgetADR(prop, arrivalDate);
+    const mm=isMismatch(r);
+    const belowBudget=isBelowBudget(r);
+    const losDiff=los!==colLos;
+    const rowClass=mm?'mismatch-row':belowBudget?'below-budget-row':'';
+    let varianceCell='—';
+    if(budgetADR!=null && los>0 && gross>0){
+      const variance=adrR-budgetADR;
+      const variancePct=Math.round((variance/budgetADR)*100);
+      const cls=variance>=0?(Math.abs(variancePct)<=2?'match':'above'):'below';
+      const sign=variancePct>=0?'+':'';
+      varianceCell=`<span class="budget-pill ${cls}">${sign}${variancePct}%</span>`;
+    }
+    return `<tr class="${rowClass}">
+      <td><strong>${prop}</strong></td>
+      <td>${(g(r,'First name')+' '+g(r,'Last name')).trim()}</td>
+      <td>${g(r,'Source')||g(r,'Channel')}</td>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis" title="${g(r,'Rate plan')}">${g(r,'Rate plan')}</td>
+      <td style="color:${belowBudget?'var(--nestor-red)':'inherit'};font-weight:${belowBudget?'600':'500'}">${gbp(adrR)}</td>
+      <td style="color:var(--nestor-muted)">${budgetADR!=null?gbp0(budgetADR):'—'}</td>
+      <td>${varianceCell}</td>
+      <td>${getArrivalStr(r)}</td>
+      <td>${getDepartureStr(r)}</td>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis" title="${unit}">${unit||'—'}</td>
+      <td style="font-weight:500">${gbp(gross)}</td>
+      <td style="font-weight:600;color:${losDiff?'var(--nestor-amber)':'inherit'}">${los}N</td>
+      <td style="color:var(--nestor-muted)">${colLos}N</td>
+      <td>${g(r,'Status')}</td>
+      <td>${g(r,'Market segment')}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function runAI(){
+  const rows=getFiltered();
+  const btn=document.getElementById('analyze-btn');
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Analysing...';
+  document.getElementById('ai-box').classList.remove('hidden');
+  document.getElementById('ai-text').textContent='';
+  const totalGross=rows.reduce((s,r)=>s+(parseFloat(r['Gross amount'])||0),0);
+  const totalNights=rows.reduce((s,r)=>s+calcLOS(r),0);
+  const ch={};rows.forEach(r=>{const c=g(r,'Source')||g(r,'Channel')||'Unknown';ch[c]=(ch[c]||0)+1;});
+  const seg={};rows.forEach(r=>{const s=g(r,'Market segment')||'Unknown';seg[s]=(seg[s]||0)+1;});
+  const summary={
+    property:currentProp,totalBookings:rows.length,
+    totalRevenue:Math.round(totalGross),
+    blendedADR:totalNights>0?Math.round(totalGross/totalNights):0,
+    channelBreakdown:ch,segmentation:seg,
+    ratePlanMismatches:rows.filter(r=>isMismatch(r)).map(r=>({
+      guest:(g(r,'First name')+' '+g(r,'Last name')).trim(),
+      ratePlan:g(r,'Rate plan'),actualLOS:calcLOS(r),columnLOS:parseInt(r['Number of days'])||0,
+      unitType:getUnitType(r),gross:parseFloat(r['Gross amount'])||0,
+      property:normProp(g(r,'Property code')),source:g(r,'Source'),
+      arrival:getArrivalStr(r),departure:getDepartureStr(r)
+    })),
+    pickupBelowBudget:rows.filter(r=>isBelowBudget(r)).map(r=>{
+      const prop=normProp(g(r,'Property code'));
+      const arr=getArrivalDate(r);
+      const los=calcLOS(r);
+      const gross=parseFloat(r['Gross amount'])||0;
+      const adr=los>0?gross/los:0;
+      const budget=getBudgetADR(prop,arr);
+      return{
+        guest:(g(r,'First name')+' '+g(r,'Last name')).trim(),
+        ratePlan:g(r,'Rate plan'),los,unitType:getUnitType(r),
+        adr:Math.round(adr),
+        budgetADR:budget,
+        variancePct:budget?Math.round(((adr-budget)/budget)*100):null,
+        property:prop,source:g(r,'Source'),
+        arrival:getArrivalStr(r),departure:getDepartureStr(r),
+        arrivalMonth:arr?MONTHS_SHORT[arr.getUTCMonth()]+' '+arr.getUTCFullYear():null
+      };
+    }),
+    extensions:rows.filter(r=>isExtension(g(r,'Comment'))).map(r=>({
+      guest:(g(r,'First name')+' '+g(r,'Last name')).trim(),
+      ratePlan:g(r,'Rate plan'),los:calcLOS(r),unitType:getUnitType(r),
+      property:normProp(g(r,'Property code'))
+    })),
+    complimentaryStays:rows.filter(r=>isComp(r)).map(r=>({
+      guest:(g(r,'First name')+' '+g(r,'Last name')).trim(),
+      ratePlan:g(r,'Rate plan'),los:calcLOS(r),unitType:getUnitType(r),
+      marketSegment:g(r,'Market segment'),
+      property:normProp(g(r,'Property code'))
+    }))
+  };
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',max_tokens:1000,
+        system:`You are an expert revenue manager assistant for Nestor, a London serviced apartment operator with 15 properties. Analyse Apaleo booking data and give a concise actionable morning briefing. Rate plan LOS rules (numbered plans take priority over Flexible): 2N=2N, 3N=3-4N, 5N=5-6N, 7N=7-13N, 14N=14-27N, Midterm=28N+, NRF=3-13N, Flexible=1N. LOS always from actual arrival/departure dates. Airbnb and Plum Guide always on 3N — never a mismatch. Pickup ADR is benchmarked against the 2026 monthly ADR budget per property — flag any booking with ADR more than 5% below the budget for its arrival month. Complimentary stays are identified ONLY by Market segment (not Comment). Extensions and comps are separate categories. Focus on: rate plan mismatches to fix, pickup ADR vs budget variance per booking, extensions to verify, comps to confirm, channel mix >50%. Direct, specific, under 250 words. Use £.`,
+        messages:[{role:'user',content:`Booking data for ${currentProp}:\n${JSON.stringify(summary,null,2)}`}]
+      })
+    });
+    const d=await resp.json();
+    document.getElementById('ai-text').textContent=d.content?.map(c=>c.text||'').join('\n')||'No response.';
+  }catch(err){document.getElementById('ai-text').textContent='Error: '+err.message;}
+  btn.disabled=false;btn.innerHTML='Analyse with AI — get revenue manager summary ↗';
+}
+
+function resetTool(){
+  allRows=[];currentProp='ALL';
+  document.getElementById('upload-area').classList.remove('hidden');
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('file-input').value='';
+}
+
+const dz=document.getElementById('drop-zone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)parseFile(f)});
+document.getElementById('file-input').addEventListener('change',e=>{const f=e.target.files[0];if(f)parseFile(f)});
+</script>
+</body>
+</html>
